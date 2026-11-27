@@ -250,8 +250,10 @@ wget https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.fa.gz
 
 **Scoring**
 - [ ] `scoring.py`: implement the **MIT score** (Hsu et al., 2013) and the **CFD score** (Doench et al., 2016) using the weights from the original publications (cite them in comments). Mismatches near the PAM (the "seed region") count as worse.
-- [ ] Rank hits by score, from most to least dangerous; put the score in the TSV and the TUI
-- [ ] Tests: a perfect match scores highest, and the same mismatch scores worse when it's closer to the PAM
+  - MIT score done (weights from Hsu et al. 2013, formula as in the MIT CRISPR Design Tool / CRISPOR). CFD still to do: its weight tables must be loaded from the paper's supplementary data, not typed in.
+- [x] Rank hits by score, from most to least dangerous; put the score in the TSV and the TUI
+  - Ranked by MIT score (ties: fewer mismatches, then position). On chr21 the two ≤ 4-mismatch sites score 0.2014 and 0.0169.
+- [x] Tests: a perfect match scores highest, and the same mismatch scores worse when it's closer to the PAM (`tests/test_scoring.py`)
 
 **Done when:** on Kaggle T4 x2, each GPU processes 50% ± 10% of the bases, results equal the single-GPU results, and the 2-GPU run is faster than the 1-GPU run.
 

@@ -115,12 +115,13 @@ def format_gpu_stats(stats: list[dict]) -> str:
 # ---------------------------------------------------------------------------
 # The app
 # ---------------------------------------------------------------------------
-HIT_COLUMNS = ("chrom", "start", "strand", "site", "mm", "positions", "label")
+HIT_COLUMNS = ("chrom", "start", "strand", "site", "mm", "positions", "MIT", "label")
 
 
 def hit_row(h: Hit) -> tuple:
     positions = ",".join(map(str, h.mismatch_positions)) or "."
-    return (h.chrom, f"{h.start:,}", h.strand, h.site, h.mismatches, positions, h.label)
+    score = "." if h.score is None else f"{h.score:.2f}"
+    return (h.chrom, f"{h.start:,}", h.strand, h.site, h.mismatches, positions, score, h.label)
 
 
 class GeneWeaverApp(App):

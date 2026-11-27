@@ -21,6 +21,7 @@ from typing import Iterable
 import numpy as np
 
 from .encoding import GUIDE_LEN, SITE_LEN, decode, reverse_complement
+from .scoring import mit_score
 
 TSV_COLUMNS = ["chrom", "start", "strand", "site", "mismatches", "mismatch_positions", "score", "label"]
 MISSING = "."
@@ -76,7 +77,10 @@ def make_hit(
             f"backend reported {mismatches} mismatches at {chrom}:{chunk_offset + local_pos}{strand}, "
             f"but the sequence has {len(positions)}"
         )
-    return Hit(chrom, chunk_offset + local_pos, strand, "".join(letters), mismatches, tuple(positions))
+    return Hit(
+        chrom, chunk_offset + local_pos, strand, "".join(letters), mismatches, tuple(positions),
+        score=mit_score(positions),
+    )
 
 
 def dedupe_hits(hits: Iterable[Hit]) -> list[Hit]:
@@ -88,11 +92,14 @@ def dedupe_hits(hits: Iterable[Hit]) -> list[Hit]:
 
 
 def sort_hits(hits: Iterable[Hit]) -> list[Hit]:
-    """Fewest mismatches first, then by genome position.
+    """Most dangerous first: highest MIT score, then fewest mismatches, then position.
 
-    (Week 3 will switch this to ranking by MIT/CFD score.)
+    Hits without a score go last.
     """
-    return sorted(hits, key=lambda h: (h.mismatches, h.chrom, h.start, h.strand))
+    return sorted(
+        hits,
+        key=lambda h: (h.score is None, -(h.score or 0.0), h.mismatches, h.chrom, h.start, h.strand),
+    )
 
 
 def _fmt_positions(pos: tuple[int, ...]) -> str:

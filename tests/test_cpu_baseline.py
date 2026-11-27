@@ -16,17 +16,18 @@ BACKENDS = ["cpu", "numba-cpu"]
 
 # Written by hand from the planting plan in tests/data/make_mock.py.
 # (chrom, start, strand, mismatches, mismatch_positions, site)
+# Listed in ranked order: highest MIT score first (score in the comment).
 EXPECTED = [
-    ("chrA", 20, "+", 0, (), "GAGTCCGAGCAGAAGAAGAATGG"),
-    ("chrA", 80, "+", 1, (20,), "GAGTCCGAGCAGAAGAAGAcAGG"),
-    ("chrB", 90, "+", 1, (5,), "GAGTgCGAGCAGAAGAAGAATGG"),
-    ("chrB", 277, "-", 1, (11,), "GAGTCCGAGCcGAAGAAGAAGGG"),
-    ("chrA", 140, "-", 2, (1, 12), "tAGTCCGAGCAtAAGAAGAACGG"),
-    ("chrB", 150, "+", 2, (7, 15), "GAGTCCnAGCAGAAtAAGAAAGG"),
-    ("chrA", 200, "+", 3, (3, 10, 17), "GAtTCCGAGgAGAAGAcGAAGGG"),
-    ("chrA", 260, "-", 4, (2, 8, 14, 19), "GcGTCCGcGCAGAcGAAGcATGG"),
+    ("chrA", 20, "+", 0, (), "GAGTCCGAGCAGAAGAAGAATGG"),                  # 100
+    ("chrB", 90, "+", 1, (5,), "GAGTgCGAGCAGAAGAAGAATGG"),                # 100 (weight 0 at pos 5)
+    ("chrB", 277, "-", 1, (11,), "GAGTCCGAGCcGAAGAAGAAGGG"),              # 55.5
+    ("chrA", 80, "+", 1, (20,), "GAGTCCGAGCAGAAGAAGAcAGG"),               # 41.7
+    ("chrA", 140, "-", 2, (1, 12), "tAGTCCGAGCAtAAGAAGAACGG"),            # 4.58
+    ("chrB", 150, "+", 2, (7, 15), "GAGTCCnAGCAGAAtAAGAAAGG"),            # 1.38
+    ("chrA", 200, "+", 3, (3, 10, 17), "GAtTCCGAGgAGAAGAcGAAGGG"),        # 1.10
+    ("chrA", 260, "-", 4, (2, 8, 14, 19), "GcGTCCGcGCAGAcGAAGcATGG"),     # 0.077
 ]
-FIVE_MM = ("chrA", 320, "+", 5, (1, 5, 9, 13, 17), "tAGTgCGAtCAGcAGAcGAAAGG")
+FIVE_MM = ("chrA", 320, "+", 5, (1, 5, 9, 13, 17), "tAGTgCGAtCAGcAGAcGAAAGG")  # 0.088
 
 
 def as_tuples(hits):
@@ -53,7 +54,8 @@ def test_border_site_really_crosses_a_chunk_border():
 @pytest.mark.parametrize("backend", BACKENDS)
 def test_five_mismatches_only_with_max_mm_5(backend):
     hits = as_tuples(scan(MOCK, GUIDE, max_mm=5, backend=backend, chunk_size=100))
-    assert hits == EXPECTED + [FIVE_MM]
+    # The 5-mismatch site scores 0.088, just above the 4-mismatch site (0.077).
+    assert hits == EXPECTED[:-1] + [FIVE_MM, EXPECTED[-1]]
 
 
 @pytest.mark.parametrize("backend", BACKENDS)
@@ -152,6 +154,6 @@ def test_write_tsv(tmp_path):
     assert lines[0].split("\t") == [
         "chrom", "start", "strand", "site", "mismatches", "mismatch_positions", "score", "label",
     ]
-    assert lines[1].split("\t") == ["chrA", "20", "+", "GAGTCCGAGCAGAAGAAGAATGG", "0", ".", ".", "on-target"]
+    assert lines[1].split("\t") == ["chrA", "20", "+", "GAGTCCGAGCAGAAGAAGAATGG", "0", ".", "100.0000", "on-target"]
     assert lines[5].split("\t")[5] == "1,12"
     assert len(lines) == 1 + len(EXPECTED)
